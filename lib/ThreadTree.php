@@ -159,8 +159,8 @@ class ThreadTree
                 '</time>',
                 '</span>';
 
-            $newSubject = format_subject($details['subject'], $charset, trimRe: true);
-            if ($messageId != $this->root && $newSubject != $subject) {
+            $newSubject = subject_for_comparison($details['subject'], $charset);
+            if ($messageId != $this->root && $newSubject !== $subject) {
                 echo '<span class="subject">';
                 echo format_subject($details['subject'], $charset);
                 echo '</span>';
