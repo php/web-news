@@ -68,8 +68,13 @@ class Mailbox
 
         $part_with_encoding = array();
         $output = '';
-        foreach ($parts as $part) {
+        foreach ($parts as $index => $part) {
             if ($part === '') {
+                continue;
+            }
+
+            // Even-indexed parts are plain text. Ignore whitespace between two encoded words.
+            if ($index % 2 === 0 && isset($parts[$index - 1], $parts[$index + 1]) && trim($part, " \t\r\n") === '') {
                 continue;
             }
 
