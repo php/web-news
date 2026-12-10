@@ -278,10 +278,10 @@ function format_author($a, $charset = 'iso-8859-1', $nameOnly = false)
     }
 }
 
-function format_subject($s, $charset = 'iso-8859-1', $trimRe = false)
+function format_subject($s, $charset = 'iso-8859-1')
 {
     global $article;
-    $s = normalise_subject_list_prefixes(recode_header($s, $charset) ?? $s, $trimRe);
+    $s = subject_for_display(recode_header($s, $charset) ?? $s);
 
     // make this look better on the preview page..
     if (strlen($s) > 150 && !isset($article)) {
@@ -292,11 +292,43 @@ function format_subject($s, $charset = 'iso-8859-1', $trimRe = false)
     return nl2br(clean($s));
 }
 
+function subject_for_display($subject): string
+{
+    preg_match('/^Re:\s*/i', $subject, $matches);
+    $leadingReply = $matches[0] ?? '';
+    $subject = substr($subject, strlen($leadingReply));
+    $replyAfterTag = '';
+
+    while (($withoutTags = strip_subject_list_tags($subject)) !== $subject) {
+        $subject = $withoutTags;
+        if (preg_match('/^Re:\s*/i', $subject, $matches)) {
+            $replyAfterTag = $matches[0];
+            $subject = substr($subject, strlen($replyAfterTag));
+        }
+    }
+
+    return $leadingReply . $replyAfterTag . $subject;
+}
+
+function subject_for_comparison($subject, $charset): string
+{
+    $subject = recode_header($subject, $charset) ?? $subject;
+
+    // Reply prefixes and list tags can be interleaved.
+    do {
+        $previous = $subject;
+        $subject = preg_replace('/^\s*(?:(?:re|fw|fwd|aw|sv)\s*:\s*)+/i', '', $subject) ?? $subject;
+        $subject = strip_subject_list_tags($subject);
+    } while ($subject !== $previous);
+
+    return $subject;
+}
+
 
 function format_title($s, $charset = 'iso-8859-1')
 {
     global $article;
-    $s = normalise_subject_list_prefixes(recode_header($s, $charset) ?? $s);
+    $s = subject_for_display(recode_header($s, $charset) ?? $s);
     // make this look better on the preview page..
     if (strlen($s) > 150 && !isset($article)) {
         $s = substr($s, 0, 150) . "...";
@@ -306,12 +338,11 @@ function format_title($s, $charset = 'iso-8859-1')
     return clean($s);
 }
 
-function normalise_subject_list_prefixes($subject, bool $trimRe = false): string
+function strip_subject_list_tags($subject): string
 {
-    $pattern = '/^(Re:\s*)?(\s*\[(?:DOC|PEAR|PECL|PHP|ANNOUNCE|GIT-PULLS|STANDARDS|php-standards)(?:-.+?)?]\s*(Re:\s*)?)+/';
+    $pattern = '/^(?:\s*\[(?:DOC|PEAR|PECL|PHP|ANNOUNCE|GIT-PULLS|STANDARDS|php-standards)(?:-[^\]\r\n]+)?]\s*)+/i';
 
-    // Preserve case-sensitive matching for the existing thread comparison.
-    return preg_replace($pattern . ($trimRe ? '' : 'i'), $trimRe ? '' : '\1\3', $subject) ?? $subject;
+    return preg_replace($pattern, '', $subject) ?? $subject;
 }
 
 function format_date($d, $format = 'r')
