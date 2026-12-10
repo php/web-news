@@ -278,13 +278,10 @@ function format_author($a, $charset = 'iso-8859-1', $nameOnly = false)
     }
 }
 
-function format_subject($s, $charset = 'iso-8859-1', $trimRe = false)
+function format_subject($s, $charset = 'iso-8859-1')
 {
     global $article;
-    $s = recode_header($s, $charset);
-
-    /* Trim most of the prefixes we add for lists */
-    $s = preg_replace('/^(Re:\s*)?(\s*\[(DOC|PEAR|PECL|PHP|ANNOUNCE|GIT-PULLS|STANDARDS|php-standards)(-.+?)?]\s*(Re:\s*)?)+/', $trimRe ? '' : '\1\5', $s);
+    $s = subject_for_display(recode_header($s, $charset) ?? $s);
 
     // make this look better on the preview page..
     if (strlen($s) > 150 && !isset($article)) {
@@ -295,12 +292,47 @@ function format_subject($s, $charset = 'iso-8859-1', $trimRe = false)
     return nl2br(clean($s));
 }
 
+function subject_for_display($subject): string
+{
+    preg_match('/^Re:\s*/i', $subject, $matches);
+    $leadingReply = $matches[0] ?? '';
+    $subject = substr($subject, strlen($leadingReply));
+    $replyAfterTag = '';
 
-function format_title($s, $charset = 'iso-8859-1', $trimRe = false)
+    while (($withoutTags = strip_subject_list_tags($subject)) !== $subject) {
+        $subject = $withoutTags;
+        if (preg_match('/^Re:\s*/i', $subject, $matches)) {
+            $replyAfterTag = $matches[0];
+            $subject = substr($subject, strlen($replyAfterTag));
+        }
+    }
+
+    return $leadingReply . $replyAfterTag . $subject;
+}
+
+function subject_for_comparison($subject, $charset): string
+{
+    // MIME decoders must ignore whitespace between adjacent encoded words.
+    $encodedWord = '=\?[^?\s]+\?[bq]\?[^?\s]+\?=';
+    $subject = preg_replace('/(' . $encodedWord . ')\s+(?=' . $encodedWord . ')/i', '$1', $subject) ?? $subject;
+
+    $subject = recode_header($subject, $charset) ?? $subject;
+
+    // Reply prefixes and list tags can be interleaved.
+    do {
+        $previous = $subject;
+        $subject = preg_replace('/^\s*(?:(?:re|fw|fwd|aw|sv)\s*:\s*)+/i', '', $subject) ?? $subject;
+        $subject = strip_subject_list_tags($subject);
+    } while ($subject !== $previous);
+
+    return trim(preg_replace('/\s+/', ' ', $subject) ?? $subject);
+}
+
+
+function format_title($s, $charset = 'iso-8859-1')
 {
     global $article;
-    $s = recode_header($s, $charset);
-    $s = preg_replace("/^(Re:\s*)?\[(PHP|PEAR)(-.*?)?\]\s/i", $trimRe ? "" : "\\1", $s);
+    $s = subject_for_display(recode_header($s, $charset) ?? $s);
     // make this look better on the preview page..
     if (strlen($s) > 150 && !isset($article)) {
         $s = substr($s, 0, 150) . "...";
@@ -308,6 +340,13 @@ function format_title($s, $charset = 'iso-8859-1', $trimRe = false)
         $s = wordwrap($s, 150);
     }
     return clean($s);
+}
+
+function strip_subject_list_tags($subject): string
+{
+    $pattern = '/^(?:\s*\[(?:DOC|PEAR|PECL|PHP|ANNOUNCE|GIT-PULLS|STANDARDS|php-standards)(?:-[^\]\r\n]+)?]\s*)+/i';
+
+    return preg_replace($pattern, '', $subject) ?? $subject;
 }
 
 function format_date($d, $format = 'r')
