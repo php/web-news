@@ -211,7 +211,7 @@ function decode_header($charset, $encoding, $text)
     if (strtolower($encoding) == "b") {
         $text = base64_decode($text);
     } else {
-        $text = str_replace('_', ' ', quoted_printable_decode($text));
+        $text = quoted_printable_decode(str_replace('_', ' ', $text));
     }
     return to_utf8($text, $charset);
 }
