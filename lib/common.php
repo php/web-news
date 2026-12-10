@@ -281,10 +281,7 @@ function format_author($a, $charset = 'iso-8859-1', $nameOnly = false)
 function format_subject($s, $charset = 'iso-8859-1', $trimRe = false)
 {
     global $article;
-    $s = recode_header($s, $charset);
-
-    /* Trim most of the prefixes we add for lists */
-    $s = preg_replace('/^(Re:\s*)?(\s*\[(DOC|PEAR|PECL|PHP|ANNOUNCE|GIT-PULLS|STANDARDS|php-standards)(-.+?)?]\s*(Re:\s*)?)+/', $trimRe ? '' : '\1\5', $s);
+    $s = normalise_subject_list_prefixes(recode_header($s, $charset) ?? $s, $trimRe);
 
     // make this look better on the preview page..
     if (strlen($s) > 150 && !isset($article)) {
@@ -296,11 +293,10 @@ function format_subject($s, $charset = 'iso-8859-1', $trimRe = false)
 }
 
 
-function format_title($s, $charset = 'iso-8859-1', $trimRe = false)
+function format_title($s, $charset = 'iso-8859-1')
 {
     global $article;
-    $s = recode_header($s, $charset);
-    $s = preg_replace("/^(Re:\s*)?\[(PHP|PEAR)(-.*?)?\]\s/i", $trimRe ? "" : "\\1", $s);
+    $s = normalise_subject_list_prefixes(recode_header($s, $charset) ?? $s);
     // make this look better on the preview page..
     if (strlen($s) > 150 && !isset($article)) {
         $s = substr($s, 0, 150) . "...";
@@ -308,6 +304,14 @@ function format_title($s, $charset = 'iso-8859-1', $trimRe = false)
         $s = wordwrap($s, 150);
     }
     return clean($s);
+}
+
+function normalise_subject_list_prefixes($subject, bool $trimRe = false): string
+{
+    $pattern = '/^(Re:\s*)?(\s*\[(?:DOC|PEAR|PECL|PHP|ANNOUNCE|GIT-PULLS|STANDARDS|php-standards)(?:-.+?)?]\s*(Re:\s*)?)+/';
+
+    // Preserve case-sensitive matching for the existing thread comparison.
+    return preg_replace($pattern . ($trimRe ? '' : 'i'), $trimRe ? '' : '\1\3', $subject) ?? $subject;
 }
 
 function format_date($d, $format = 'r')
