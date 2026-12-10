@@ -107,7 +107,7 @@ function cacheHeader(int $cacheTimeSeconds = 180)
     header("Cache-Control: public, max-age={$cacheTimeSeconds}");
 }
 
-function head($title = "PHP Mailing Lists (PHP News)", int $cacheTimeSeconds = 180)
+function head($unescapedTitle = "PHP Mailing Lists (PHP News)", int $cacheTimeSeconds = 180)
 {
     header("Content-type: text/html; charset=utf-8");
     cacheHeader($cacheTimeSeconds);
@@ -118,7 +118,7 @@ function head($title = "PHP Mailing Lists (PHP News)", int $cacheTimeSeconds = 1
  <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?php echo clean($title); ?></title>
+  <title><?php echo clean($unescapedTitle); ?></title>
   <link href="//fonts.googleapis.com/css?family=Fira+Sans|Source+Sans+Pro:300,400,600,400italic,600italic|Source+Code+Pro&amp;subset=latin,latin-ext" rel="stylesheet">
   <link rel="stylesheet" href="/style.css" type="text/css" />
   <link rel="shortcut icon" href="//www.php.net/favicon.ico">
@@ -307,7 +307,7 @@ function format_title($s, $charset = 'iso-8859-1', $trimRe = false)
     } else {
         $s = wordwrap($s, 150);
     }
-    return clean($s);
+    return $s;
 }
 
 function format_date($d, $format = 'r')
