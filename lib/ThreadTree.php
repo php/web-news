@@ -15,35 +15,35 @@ class ThreadTree
         $this->articles = $articles;
 
         /*
-         * We need to build a tree of the articles. We know they are in article
-         * number order, we assume that this means that parents come before
-         * children. There may end up being some posts that appear unattached
-         * and we just assume they are replies to the root of the tree.
+         * Index all messages first so a parent is only marked missing
+         * if it is absent from the overview.
          */
         foreach ($this->articles as $articleNumber => $details) {
-            $messageId = $details['messageId'];
+            $this->articleNumbers[$details['messageId']] = $articleNumber;
+        }
 
-            if (!isset($this->root)) {
-                $this->root = $messageId;
+        $roots = [];
+
+        foreach ($this->articleNumbers as $messageId => $articleNumber) {
+            /* Use the last non-empty message ID, ignoring malformed tokens such as <>. */
+            preg_match_all('/<[^<>\s]+>/', $this->articles[$articleNumber]['references'] ?? '', $matches);
+            $parent = end($matches[0]);
+
+            if ($parent === false || $parent === $messageId) {
+                $roots[$messageId] = true;
+                continue;
             }
 
-            $this->articleNumbers[$messageId] = $articleNumber;
+            $this->tree[$parent][] = $messageId;
 
-            if ($details['references']) {
-                /* Parent is the last reference. */
-                if (preg_match('/.*(<.+?>)$/', $details['references'], $matches)) {
-                    $parent = $matches[1];
-                    $this->tree[$parent][] = $messageId;
-                    if (!array_key_exists($parent, $this->articleNumbers)) {
-                        $this->extraRootChildren[] = $parent;
-                    }
-                }
-            } else {
-                if ($this->root && $this->root != $messageId) {
-                    $this->extraRootChildren[] = $messageId;
-                }
+            if (!isset($this->articleNumbers[$parent])) {
+                $roots[$parent] = true;
             }
         }
+
+        $this->root = array_key_first($roots) ?? array_key_first($this->articleNumbers);
+        unset($roots[$this->root]);
+        $this->extraRootChildren = array_keys($roots);
     }
 
     public function count()
