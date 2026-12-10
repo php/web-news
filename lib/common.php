@@ -221,6 +221,11 @@ function recode_header($header, $basecharset)
     if (strpos($header, "=?") === false) {
         return to_utf8($header, $basecharset);
     }
+
+    // MIME decoders must ignore whitespace between adjacent encoded words.
+    $encodedWord = '=\?[^?\s]+\?[bq]\?[^?\s]+\?=';
+    $header = preg_replace('/(' . $encodedWord . ')[ \t\r\n]+(?=' . $encodedWord . ')/i', '$1', $header) ?? $header;
+
     return preg_replace_callback(
         "/=\\?(.+?)\\?([qb])\\?(.+?)(\\?=|$)/i",
         function ($m) {
@@ -312,10 +317,6 @@ function subject_for_display($subject): string
 
 function subject_for_comparison($subject, $charset): string
 {
-    // MIME decoders must ignore whitespace between adjacent encoded words.
-    $encodedWord = '=\?[^?\s]+\?[bq]\?[^?\s]+\?=';
-    $subject = preg_replace('/(' . $encodedWord . ')\s+(?=' . $encodedWord . ')/i', '$1', $subject) ?? $subject;
-
     $subject = recode_header($subject, $charset) ?? $subject;
 
     // Reply prefixes and list tags can be interleaved.
