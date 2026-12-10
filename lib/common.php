@@ -310,7 +310,7 @@ function format_title($s, $charset = 'iso-8859-1', $trimRe = false)
     return clean($s);
 }
 
-function format_date($d, $format = 'r')
+function format_date($d, $format = 'D, d M Y H:i:s')
 {
     $d = strtotime($d);
     $d = gmdate($format, $d);
