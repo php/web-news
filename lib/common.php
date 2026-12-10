@@ -312,6 +312,10 @@ function subject_for_display($subject): string
 
 function subject_for_comparison($subject, $charset): string
 {
+    // MIME decoders must ignore whitespace between adjacent encoded words.
+    $encodedWord = '=\?[^?\s]+\?[bq]\?[^?\s]+\?=';
+    $subject = preg_replace('/(' . $encodedWord . ')\s+(?=' . $encodedWord . ')/i', '$1', $subject) ?? $subject;
+
     $subject = recode_header($subject, $charset) ?? $subject;
 
     // Reply prefixes and list tags can be interleaved.
@@ -321,7 +325,7 @@ function subject_for_comparison($subject, $charset): string
         $subject = strip_subject_list_tags($subject);
     } while ($subject !== $previous);
 
-    return $subject;
+    return trim(preg_replace('/\s+/', ' ', $subject) ?? $subject);
 }
 
 
