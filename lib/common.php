@@ -349,7 +349,7 @@ function strip_subject_list_tags($subject): string
     return preg_replace($pattern, '', $subject) ?? $subject;
 }
 
-function format_date($d, $format = 'r')
+function format_date($d, $format = 'Y-m-d H:i:s \U\T\C')
 {
     $d = strtotime($d);
     $d = gmdate($format, $d);
