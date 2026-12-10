@@ -77,7 +77,8 @@ try {
     error($e->getMessage());
 }
 
-head("{$group}: " . format_title($mail['headers']['subject'], 'utf-8'), $cacheTimeSeconds);
+$subjectTitle = format_title($mail['headers']['subject'], 'utf-8');
+head("{$group}: {$subjectTitle}", $cacheTimeSeconds);
 $cleanGroupUrl = urlencode($group);
 $cleanGroup = clean($group);
 
@@ -89,7 +90,7 @@ echo '  <li class="breadcrumbs-item"><a class="breadcrumbs-item-link" href="/' .
     $cleanGroup . '</a></li>';
 echo '  <li class="breadcrumbs-item"><a class="breadcrumbs-item-link" href="/' .
     $cleanGroupUrl . '/' . $article . '">' .
-    format_title($mail['headers']['subject'], 'utf-8') . '</a></li>';
+    clean($subjectTitle) . '</a></li>';
 echo ' </ul>';
 echo '</nav>';
 echo '<section class="content">';
