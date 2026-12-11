@@ -214,6 +214,16 @@ foreach ($lines as $line) {
 
     # Begin signature when we see the tell-tale '-- ' line
     if (!$insig && $line == "-- ") {
+        if ($mail['flowed'] && $level) {
+            if ($in_code_block) {
+                echo '</pre>';
+                $in_code_block = false;
+            }
+
+            echo str_repeat('</blockquote>', $level);
+            $level = 0;
+        }
+
         echo "<span class=\"signature\">";
         $insig = 1;
     }
