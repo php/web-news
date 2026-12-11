@@ -170,7 +170,7 @@ if (!array_key_exists('text', $mail)) {
 $lines = preg_split("@(?<=\r\n|\n)@", $mail['text']);
 $insig = $is_commit = $is_diff = 0;
 $level = 0;
-$in_flow = $was_flowed = false;
+$was_flowed = false;
 $in_code_block = false;
 
 foreach ($lines as $line) {
@@ -250,20 +250,24 @@ foreach ($lines as $line) {
             }
         }
 
-        # If this line had more quoting, go ahead and open to that level
-        if ($new_level && $new_level > $level) {
+        # Open or close quotes before rendering the current line.
+        if ($new_level > $level) {
             foreach (range($level + 1, $new_level) as $this_level) {
                 echo "<blockquote class=\"quote quote{$this_level}\">";
             }
-            $level = $new_level;
-            $in_flow = true;
-        }
-        # Otherwise if we are in a flow, but this line's level is lower (but
-        # not 0), we need to close up the higher levels
-        elseif ($in_flow && $new_level && $new_level < $level) {
+        } elseif ($new_level < $level) {
+            if ($new_level === 0) {
+                if ($in_code_block) {
+                    echo '</pre>';
+                    $in_code_block = false;
+                }
+
+                $was_flowed = false;
+            }
+
             echo str_repeat('</blockquote>', $level - $new_level);
-            $level = $new_level;
         }
+        $level = $new_level;
 
         # Handle indented code blocks
         if (preg_match('/( |\xC2\xA0){4}/', $line)) {
@@ -295,20 +299,8 @@ foreach ($lines as $line) {
         # Hey, it's the actual line of text!
         echo $line;
 
-        # If the line is fixed, we close a flow or just add a newline
         if (!$flowed) {
-            if ($level != $new_level) {
-                # Close out code block if we were in one
-                if ($in_code_block) {
-                    echo '</pre>';
-                    $in_code_block = false;
-                }
-                echo str_repeat("</blockquote>", $level) . "\n";
-                $level = 0;
-                $in_flow = false;
-            } else {
-                echo "\n";
-            }
+            echo "\n";
         }
 
         $was_flowed = $flowed;
@@ -347,7 +339,7 @@ if ($insig) {
     $insig = 0;
 }
 if ($mail['flowed'] && $level) {
-    echo str_repeat('</div>', $level);
+    echo str_repeat('</blockquote>', $level);
 }
 
 echo "<br><br>";
