@@ -321,7 +321,8 @@ foreach ($lines as $line) {
         if (!$insig && preg_match('/^((\s*\w*?&gt; ?)+)/', $line, $m)) {
             $tags = [];
             $line = preg_replace_callback('/<[^>]+>/', function ($matches) use (&$tags) {
-                $id = random_bytes(16);
+                // Keep placeholders free of whitespace so wordwrap() cannot split them.
+                $id = bin2hex(random_bytes(8));
                 $tags[$id] = $matches[0];
 
                 return $id;
